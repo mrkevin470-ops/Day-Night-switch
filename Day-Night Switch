@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day–night sky switch</title>
+<style>
+:root{--page:#F4F2EE;--surface:#FFFFFF;--ink:#16151B;--ink2:#57535F;--ink3:#8E8A97;--line:rgba(22,21,27,.12);--accent:#6A57F2;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.64,1);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#07080D;--surface:#13141C;--ink:#F4F0E8;--ink2:rgba(244,240,232,.7);--ink3:rgba(244,240,232,.45);--line:rgba(255,255,255,.12);--accent:#B7A4FF;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#07080D;--surface:#13141C;--ink:#F4F0E8;--ink2:rgba(244,240,232,.7);--ink3:rgba(244,240,232,.45);--line:rgba(255,255,255,.12);--accent:#B7A4FF;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.6 "Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,sans-serif;transition:background .8s var(--ease),color .8s var(--ease)}
+main{max-width:880px;margin:0 auto;padding:0 24px}
+.hero{min-height:88vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:28px;padding:64px 0}
+h1{font-size:clamp(2.2rem,7vw,4rem);line-height:1.05;margin:0;letter-spacing:-.03em;font-weight:760}
+.hero p{max-width:34ch;margin:0;color:var(--ink2);font-size:1.15rem}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:1.6rem;margin:0 0 20px;letter-spacing:-.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+.grid h3{margin:0 0 6px;font-size:1.05rem}
+.grid p{margin:0;color:var(--ink2);font-size:.98rem}
+.code{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+pre{margin:0;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+ul{margin:0;padding-left:20px;color:var(--ink2)}li{margin:8px 0}
+footer{padding:40px 0 56px;border-top:1px solid var(--line);color:var(--ink3);font-size:.9rem}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+/* switch */
+.u021{position:relative;display:flex;flex-direction:column;align-items:center;gap:20px}
+.u021-sw{position:relative;width:224px;height:94px;max-width:100%;border:0;padding:0;border-radius:999px;overflow:hidden;isolation:isolate;cursor:pointer;background:linear-gradient(180deg,#5DB7FF,#9ED8FF);box-shadow:inset 0 4px 10px rgba(0,30,80,.28),inset 0 -2px 4px rgba(255,255,255,.4),0 18px 34px -18px rgba(40,110,200,.7);transition:box-shadow .8s var(--ease)}
+.u021-sw::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,#141A3A,#232C5C);opacity:0;transition:opacity .8s var(--ease)}
+.u021-sw:focus-visible{outline-offset:5px}
+.is-night .u021-sw::before{opacity:1}
+.is-night .u021-sw{box-shadow:inset 0 4px 10px rgba(0,0,0,.5),inset 0 -2px 4px rgba(255,255,255,.08),0 18px 34px -18px rgba(20,24,70,.9)}
+.u021-halo{position:absolute;z-index:1;left:47px;top:47px;width:0;height:0;transition:transform .9s var(--spring)}
+.u021-halo i{position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
+.u021-halo i:nth-child(1){width:130px;height:130px;margin:-65px}
+.u021-halo i:nth-child(2){width:176px;height:176px;margin:-88px}
+.u021-halo i:nth-child(3){width:222px;height:222px;margin:-111px}
+.is-night .u021-halo{transform:translateX(130px)}
+.u021-knob{position:absolute;z-index:3;left:8px;top:8px;width:78px;height:78px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#FFF1A8,#FFD23F 45%,#F8A91E);box-shadow:0 6px 14px -4px rgba(140,80,0,.5),inset -4px -6px 10px rgba(200,110,0,.35),inset 4px 4px 8px rgba(255,255,255,.5);transition:transform .9s var(--spring)}
+.u021-moon{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F4F6FB,#C9CFDD 60%,#A9B0C2);opacity:0;transform:translateX(100%);transition:transform .8s var(--ease),opacity .4s var(--ease)}
+.u021-moon i{position:absolute;border-radius:50%;background:#A3AABC;box-shadow:inset 1px 2px 2px rgba(0,0,0,.18)}
+.u021-moon i:nth-child(1){left:20px;top:16px;width:20px;height:20px}
+.u021-moon i:nth-child(2){left:46px;top:40px;width:14px;height:14px}
+.u021-moon i:nth-child(3){left:24px;top:48px;width:9px;height:9px}
+.is-night .u021-knob{transform:translateX(130px) rotate(200deg)}
+.is-night .u021-moon{opacity:1;transform:none}
+.u021-clouds{position:absolute;z-index:2;inset:0;transition:transform .8s var(--ease),opacity .6s var(--ease)}
+.u021-clouds i{position:absolute;border-radius:999px;background:#fff}
+.u021-clouds i:nth-child(1){right:-10px;bottom:-18px;width:120px;height:56px;box-shadow:-46px 8px 0 -6px #fff,-80px 18px 0 -10px #fff}
+.u021-clouds i:nth-child(2){right:20px;bottom:-30px;width:96px;height:52px;background:#E3F1FF;box-shadow:-44px 6px 0 -8px #E3F1FF;z-index:-1}
+.is-night .u021-clouds{transform:translateY(80px);opacity:0}
+.u021-stars{position:absolute;z-index:1;inset:0;opacity:0;transform:translateY(-30px);transition:transform .8s var(--ease),opacity .6s var(--ease)}
+.u021-stars i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:tw 2.4s ease-in-out infinite}
+.is-night .u021-stars{opacity:1;transform:none}
+@keyframes tw{50%{opacity:.3;transform:scale(.6)}}
+.u021-lab{margin:0;position:relative;width:200px;height:24px;overflow:hidden;text-align:center;font-size:16px;font-weight:720;letter-spacing:-.02em;color:var(--ink)}
+.u021-lab span{position:absolute;left:0;right:0;top:0;line-height:24px;transition:transform .55s var(--spring),opacity .3s var(--ease)}
+.u021-lab span+span{transform:translateY(100%);opacity:0}
+.is-night .u021-lab span:first-child{transform:translateY(-100%);opacity:0}
+.is-night .u021-lab span+span{transform:none;opacity:1}
+/* Lucian UX/UI Prompt #402 · MIT License (c) 2026 Seokwoooo */
+.u402{position:relative;width:340px;max-width:100%;height:300px;margin:0 auto;display:grid;place-items:center}
+.u402-st{display:flex;flex-direction:column;gap:10px;width:280px;max-width:100%}
+.u402-b{--y:0px;--s:1;position:relative;isolation:isolate;height:46px;display:flex;align-items:center;justify-content:center;padding:0 46px;border:0;border-radius:12px;background:var(--bg);color:var(--fg);box-shadow:var(--bd,0 0 0 0 transparent);font-family:inherit;font-size:14.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transform:translateY(var(--y)) scale(var(--s));transition:transform .6s var(--spring),opacity .3s,box-shadow .3s var(--ease);animation:u402-in .7s var(--spring) backwards;animation-delay:calc(var(--i) * 70ms + 80ms)}
+@keyframes u402-in{from{opacity:0;transform:translateY(16px) scale(.94)}}
+.u402-b::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--ov);opacity:0;transition:opacity .2s}
+.u402-b:hover{--y:-2px;box-shadow:var(--bd,0 0 0 0 transparent),0 10px 22px -12px var(--lift)}
+.u402-b:hover::after{opacity:1}
+.u402-b:active{transform:translateY(var(--y)) scale(.96,.93);transition-duration:.12s,.3s,.2s}
+.u402-kakao{--bg:#FEE500;--fg:rgba(0,0,0,.85);--ov:rgba(0,0,0,.05);--lift:rgba(120,100,0,.55)}
+.u402-naver{--bg:#03C75A;--fg:#FFFFFF;--ov:rgba(0,0,0,.06);--lift:rgba(0,110,50,.6)}
+.u402-apple{--bg:light-dark(#000000,#FFFFFF);--fg:light-dark(#FFFFFF,#000000);--ov:light-dark(rgba(255,255,255,.14),rgba(0,0,0,.06));--lift:light-dark(rgba(0,0,0,.55),rgba(0,0,0,.9))}
+.u402-google{--bg:light-dark(#FFFFFF,#131314);--fg:light-dark(#1F1F1F,#E3E3E3);--ov:light-dark(rgba(31,31,31,.05),rgba(227,227,227,.08));--bd:inset 0 0 0 1px light-dark(#747775,#8E918F);--lift:light-dark(rgba(60,64,67,.45),rgba(0,0,0,.9))}
+.u402-ic{position:absolute;left:16px;top:50%;width:20px;height:20px;margin-top:-10px;display:grid;place-items:center;transition:opacity .2s}
+.u402-ic svg{display:block;width:20px;height:20px;fill:currentColor}
+.u402-naver .u402-ic svg{width:14px;height:14px}
+.u402-t{transition:opacity .2s}
+.u402-sp{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;opacity:0;animation:u402-spin .7s linear infinite}
+@keyframes u402-spin{to{transform:rotate(360deg)}}
+.u402-ok{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transform:scale(.8);transition:opacity .25s,transform .5s var(--spring)}
+.u402-ok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.u402-b.is-load .u402-t,.u402-b.is-load .u402-ic{opacity:0}
+.u402-b.is-load .u402-sp{opacity:1}
+.u402-b.is-done .u402-sp{opacity:0}
+.u402-b.is-done .u402-ok{opacity:1;transform:none}
+.u402.is-busy .u402-b{pointer-events:none}
+.u402.is-busy .u402-b:not(.is-pick){--y:var(--cy);--s:.88;opacity:0;transition-delay:calc(var(--i) * 40ms)}
+.u402.is-busy .u402-b.is-pick{--y:var(--cy);z-index:2}
+.u402-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Lucian UX/UI Prompt #465 · MIT License (c) 2026 Seokwoooo */
+.u465-wrap{display:flex;justify-content:center;overflow-x:clip}
+.u465,.u465 *{box-sizing:border-box}
+.u465{position:relative;width:340px;height:300px;flex:none;-webkit-tap-highlight-color:transparent}
+@media (max-width:400px){.u465{transform:scale(.88);transform-origin:top center;margin:0 -20px -36px}}
+.u465-sv{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.u465-ln{opacity:0;transition:opacity .45s var(--ease)}
+.u465.is-on .u465-ln{opacity:1;animation:u465-flick .62s linear}
+@keyframes u465-flick{0%{opacity:0}12%{opacity:.75}22%{opacity:.15}34%{opacity:.9}46%{opacity:.45}62%,100%{opacity:1}}
+.u465-cd{fill:none;stroke:var(--ink3);stroke-width:1.6;stroke-linecap:round}
+.u465-pc{fill:none;stroke:#8B7A63;stroke-width:1.5;stroke-linecap:round}
+.u465-in{transition:fill .35s var(--ease)}
+.u465.is-on .u465-in{fill:#FFE6A3}
+.u465-bu{transition:fill .35s var(--ease)}
+.u465.is-on .u465-bu{fill:#FFF9E3}
+.u465-bd{position:absolute;left:178px;top:206px;width:36px;height:44px;padding:0;border:0;border-radius:12px;background:none;font:inherit;color:inherit;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transform-origin:50% 0;transform:translate(var(--u465-bx,0px),var(--u465-by,0px)) rotate(var(--u465-br,0deg))}
+.u465-bd:active{cursor:grabbing}
+.u465 .u465-bd:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.u465-bd svg{position:absolute;left:50%;top:0;width:18px;height:28px;margin-left:-9px;overflow:visible;filter:drop-shadow(0 3px 3px rgba(60,30,10,.28));transition:transform .3s var(--spring)}
+.u465-bd:hover svg{transform:scale(1.08)}
+.u465-bd.is-tick svg{animation:u465-tick .28s cubic-bezier(.34,1.8,.5,1)}
+@keyframes u465-tick{40%{transform:scale(1.18,.9)}}
+.u465-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div class="u021" id="sky">
+      <button class="u021-sw" id="sw" type="button" role="switch" aria-checked="false" aria-label="Night mode">
+        <span class="u021-halo" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="u021-stars" aria-hidden="true"><i style="left:30px;top:20px"></i><i style="left:58px;top:56px;animation-delay:-.6s;width:3px;height:3px"></i><i style="left:86px;top:26px;animation-delay:-1.2s"></i><i style="left:44px;top:72px;animation-delay:-1.8s;width:3px;height:3px"></i><i style="left:110px;top:60px;animation-delay:-.9s;width:2px;height:2px"></i><i style="left:20px;top:46px;animation-delay:-1.5s;width:2px;height:2px"></i></span>
+        <span class="u021-clouds" aria-hidden="true"><i></i><i></i></span>
+        <span class="u021-knob" aria-hidden="true"><span class="u021-moon"><i></i><i></i><i></i></span></span>
+      </button>
+      <p class="u021-lab" aria-hidden="true"><span>Day</span><span>Night</span></p>
+    </div>
+    <h1>The sun rolls off and the moon rolls in.</h1>
+    <p>A theme switch that turns the page from day to night in one press. Try it above.</p>
+  </div>
+
+  <section>
+    <h2>What happens when you press it</h2>
+    <div class="grid">
+      <div><h3>The knob turns into a moon</h3><p>The sun slides across the track, spinning as it goes, and reveals a cratered moon.</p></div>
+      <div><h3>The sky deepens</h3><p>The track fades from blue to deep indigo while the clouds sink out of view.</p></div>
+      <div><h3>The stars come out</h3><p>Six stars drop in and twinkle on staggered timings.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sign in, then watch it connect</h2>
+    <p style="color:var(--ink2);margin-top:0">Press a provider. It glides to the center while the others fold away, then confirms and everything springs back.</p>
+    <div class="u402" id="signin">
+      <div class="u402-st">
+        <button class="u402-b u402-kakao" type="button" data-n="Kakao" style="--i:0;--cy:84px"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.37 4.7 6.78l-.95 3.5c-.08.3.26.54.52.37L10.4 19.1c.52.06 1.05.1 1.6.1 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg></span><span class="u402-t">Continue with Kakao</span><span class="u402-sp" aria-hidden="true"></span><span class="u402-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Connected</span></button>
+        <button class="u402-b u402-naver" type="button" data-n="Naver" style="--i:1;--cy:28px"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M13.56 10.7L6.17 0H0v20h6.44V9.3L13.83 20H20V0h-6.44z"/></svg></span><span class="u402-t">Continue with Naver</span><span class="u402-sp" aria-hidden="true"></span><span class="u402-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Connected</span></button>
+        <button class="u402-b u402-apple" type="button" data-n="Apple" style="--i:2;--cy:-28px"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></span><span class="u402-t">Continue with Apple</span><span class="u402-sp" aria-hidden="true"></span><span class="u402-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Connected</span></button>
+        <button class="u402-b u402-google" type="button" data-n="Google" style="--i:3;--cy:-84px"><span class="u402-ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span class="u402-t">Continue with Google</span><span class="u402-sp" aria-hidden="true"></span><span class="u402-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Connected</span></button>
+      </div>
+      <p class="u402-live" role="status"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pull the cord for a light</h2>
+    <p style="color:var(--ink2);margin-top:0">Drag the wooden bead down and let go. The cord springs back, the shade sways, and the bulb flickers on. Pull again and the light fades out. You can also press it with Space or Enter.</p>
+    <div class="u465-wrap">
+    <div class="u465" id="pull">
+      <svg class="u465-sv" viewBox="0 0 340 300" aria-hidden="true">
+        <defs>
+          <linearGradient id="u465-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD58A" stop-opacity=".62"/><stop offset=".55" stop-color="#FFC56E" stop-opacity=".2"/><stop offset="1" stop-color="#FFB85C" stop-opacity="0"/></linearGradient>
+          <radialGradient id="u465-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE3A0" stop-opacity=".75"/><stop offset=".4" stop-color="#FFC977" stop-opacity=".28"/><stop offset="1" stop-color="#FFB45C" stop-opacity="0"/></radialGradient>
+          <radialGradient id="u465-pool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFCF80" stop-opacity=".42"/><stop offset="1" stop-color="#FFCF80" stop-opacity="0"/></radialGradient>
+          <linearGradient id="u465-sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6C861"/><stop offset=".6" stop-color="#E4A436"/><stop offset="1" stop-color="#C98722"/></linearGradient>
+          <linearGradient id="u465-br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9C7432"/><stop offset=".4" stop-color="#E8C77F"/><stop offset="1" stop-color="#8E672A"/></linearGradient>
+        </defs>
+        <g transform="translate(20 0)">
+        <g class="u465-lamp">
+          <g class="u465-ln">
+            <path d="M98 130h104l92 176H6z" fill="url(#u465-cone)"/>
+            <ellipse cx="150" cy="282" rx="128" ry="18" fill="url(#u465-pool)"/>
+            <circle cx="150" cy="132" r="92" fill="url(#u465-glow)"/>
+          </g>
+          <path class="u465-cd" d="M150 -40V58"/>
+          <rect x="141" y="54" width="18" height="16" rx="3" fill="url(#u465-br)"/>
+          <path d="M86 128c0-34 26-60 64-60s64 26 64 60z" fill="url(#u465-sh)"/>
+          <path d="M141 70.5c3 1.6 15 1.6 18 0" fill="none" stroke="#9C6E22" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+          <path d="M100 112c4-20 20-34 40-38" fill="none" stroke="#FFF2C8" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+          <ellipse class="u465-in" cx="150" cy="128" rx="64" ry="7" fill="#7E5A22"/>
+          <circle class="u465-bu" cx="150" cy="132" r="12" fill="#EEE8DA"/>
+          <path d="M145 130c2-3 8-3 10 0" fill="none" stroke="#C9A35F" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+        </g>
+        <path class="u465-pc" d="M176 126V206"/>
+        </g>
+      </svg>
+      <button type="button" class="u465-bd" role="switch" aria-checked="false" aria-label="Light">
+        <svg viewBox="0 0 18 28" aria-hidden="true"><path d="M9 1.5c1.2 0 2 .9 2 2.2v1.6c3.6 1.6 5.6 5.6 5.6 10.4 0 6-3.4 10.3-7.6 10.3S1.4 21.7 1.4 15.7c0-4.8 2-8.8 5.6-10.4V3.7c0-1.3.8-2.2 2-2.2z" fill="#B97A42"/><path d="M5.2 11.5c-1 1.6-1.4 3.4-1.3 5.4" fill="none" stroke="#E8B884" stroke-width="1.6" stroke-linecap="round"/><path d="M12.6 9.6c1.4 1.4 2.2 3.4 2.4 5.6M3.4 19.4c1.6.8 3.4 1.2 5.6 1.2" fill="none" stroke="#8E5A2C" stroke-width=".9" stroke-linecap="round" opacity=".6"/></svg>
+      </button>
+      <p class="u465-live" role="status"></p>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Use it in your project</h2>
+    <p style="color:var(--ink2);margin-top:0">It works controlled or uncontrolled. <code>checked</code> means night.</p>
+    <div class="code"><pre>&lt;DayNightSwitch
+  checked={isDark}
+  onChange={setIsDark}
+  dayLabel="Light"
+  nightLabel="Dark"
+/&gt;</pre></div>
+  </section>
+
+  <section>
+    <h2>Built to be used by everyone</h2>
+    <ul>
+      <li>It is a real button with <code>role="switch"</code> and <code>aria-checked</code>, so screen readers announce its state.</li>
+      <li>Space and Enter toggle it, and a visible focus ring shows where you are.</li>
+      <li>With reduced motion turned on, it still switches, instantly and without animation.</li>
+      <li>It follows your system theme on first load and remembers nothing after that.</li>
+    </ul>
+  </section>
+
+  <footer>Day–night sky switch · MIT License · Lucian UX/UI Prompt #021</footer>
+</main>
+<script>
+(function(){
+  var root=document.documentElement,sky=document.getElementById('sky'),sw=document.getElementById('sw');
+  function set(night){
+    root.setAttribute('data-theme',night?'dark':'light');
+    sky.classList.toggle('is-night',night);
+    sw.setAttribute('aria-checked',String(night));
+  }
+  var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  set(dark);
+  sw.addEventListener('click',function(){set(!sky.classList.contains('is-night'))});
+})();
+</script>
+<script>
+(function(){
+  var r=document.getElementById('signin');if(!r)return;
+  var live=r.querySelector('.u402-live'),busy=false;
+  r.querySelectorAll('.u402-b').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(busy)return;busy=true;
+      var n=b.getAttribute('data-n');
+      r.classList.add('is-busy');b.classList.add('is-pick','is-load');
+      live.textContent='Connecting to '+n+'…';
+      setTimeout(function(){b.classList.add('is-done');live.textContent='Connected to '+n;},1400);
+      setTimeout(function(){r.classList.remove('is-busy');b.classList.remove('is-pick','is-load','is-done');busy=false;},3000);
+    });
+  });
+})();
+</script>
+<script>
+(function () {
+  var root = document.getElementById('pull');
+  if (!root) return;
+  var bd = root.querySelector('.u465-bd'), pc = root.querySelector('.u465-pc'), lamp = root.querySelector('.u465-lamp'), live = root.querySelector('.u465-live');
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var T = { on: 'Light on', off: 'Light off' };
+  var uid = 'u465' + Math.random().toString(36).slice(2, 7);
+  root.querySelectorAll('svg [id]').forEach(function (n) {
+    var o = n.id;
+    n.id = uid + o;
+    root.querySelectorAll('[fill="url(#' + o + ')"]').forEach(function (m) { m.setAttribute('fill', 'url(#' + uid + o + ')'); });
+  });
+  var PX = 150, PY = -40, AX = 176, AY = 126, RX = 176, RY = 206, PULL = 26;
+  function S() { return { v: 0, t: 0, s: 0 }; }
+  var by = S(), bx = S(), lm = S();
+  var on = false, drag = null, raf = 0, ticked = false;
+  function paint() {
+    var th = lm.v * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
+    var ax = PX + (AX - PX) * c - (AY - PY) * s, ay = PY + (AX - PX) * s + (AY - PY) * c;
+    var ex = RX + bx.v, ey = RY + by.v;
+    var mx = (ax + ex) / 2 - bx.s * 0.012, my = (ay + ey) / 2;
+    pc.setAttribute('d', 'M' + ax.toFixed(2) + ' ' + ay.toFixed(2) + 'Q' + mx.toFixed(2) + ' ' + my.toFixed(2) + ' ' + ex.toFixed(2) + ' ' + ey.toFixed(2));
+    lamp.setAttribute('transform', 'rotate(' + lm.v.toFixed(3) + ' ' + PX + ' ' + PY + ')');
+    bd.style.setProperty('--u465-bx', bx.v.toFixed(2) + 'px');
+    bd.style.setProperty('--u465-by', by.v.toFixed(2) + 'px');
+    bd.style.setProperty('--u465-br', (-Math.atan2(ex - mx, ey - my) * 180 / Math.PI).toFixed(2) + 'deg');
+  }
+  function step(p, k, c, dt) { var a = k * (p.t - p.v) - c * p.s; p.s += a * dt; p.v += p.s * dt; }
+  function frame() {
+    raf = 0;
+    if (!root.isConnected) return;
+    for (var i = 0; i < 4; i++) {
+      if (!drag) { step(by, 210, 6.5, 1 / 240); step(bx, 34, 1.6, 1 / 240); }
+      step(lm, 26, 2.2, 1 / 240);
+    }
+    paint();
+    var calm = [by, bx, lm].every(function (p) { return Math.abs(p.v - p.t) < 0.02 && Math.abs(p.s) < 0.05; });
+    if (drag || !calm) raf = requestAnimationFrame(frame);
+    else { by.v = bx.v = lm.v = 0; paint(); }
+  }
+  function run() { if (!raf) raf = requestAnimationFrame(frame); }
+  function toggle() {
+    on = !on;
+    root.classList.toggle('is-on', on);
+    bd.setAttribute('aria-checked', String(on));
+    live.textContent = on ? T.on : T.off;
+  }
+  function release(fromY, sway) {
+    if (rm) { by.v = bx.v = lm.v = 0; by.s = bx.s = lm.s = 0; paint(); return; }
+    by.v = fromY; by.s = -fromY * 6;
+    bx.s += sway; lm.s += sway * 0.05 + (fromY > 0 ? 3 : 0);
+    run();
+  }
+  bd.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    var r = root.getBoundingClientRect();
+    drag = { x: e.clientX, y: e.clientY, k: root.offsetWidth / (r.width || 1), bx: bx.v, moved: false };
+    ticked = false;
+    by.s = bx.s = 0;
+    try { bd.setPointerCapture(e.pointerId); } catch (er) {}
+    run();
+  });
+  bd.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var dx = (e.clientX - drag.x) * drag.k, dy = (e.clientY - drag.y) * drag.k;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    by.v = dy > 0 ? 64 * (1 - Math.exp(-dy / 64)) : dy * 0.12;
+    bx.v = Math.max(-26, Math.min(26, drag.bx + dx * 0.45));
+    if (!ticked && by.v > PULL) { ticked = true; bd.classList.remove('is-tick'); void bd.offsetWidth; bd.classList.add('is-tick'); }
+    paint();
+  });
+  var skip = false;
+  function up() {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    if (!d.moved) return;
+    skip = true;
+    setTimeout(function () { skip = false; }, 0);
+    if (by.v > PULL) toggle();
+    release(by.v, bx.v * -2 + (by.v > PULL ? 40 : 0));
+  }
+  bd.addEventListener('pointerup', up);
+  bd.addEventListener('pointercancel', up);
+  bd.addEventListener('click', function () {
+    if (skip) { skip = false; return; }
+    toggle();
+    release(40, 46);
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
